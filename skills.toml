@@ -113,15 +113,15 @@ notes = "Unreleased local-maintenance sync refining smoke API risk filtering and
 [skills."init-pro"]
 path = "skills/init-pro"
 maintenance_path = "/Users/stealmac/.codex/skills/init-pro"
-version = "0.3.1"
+version = "0.4.0"
 status = "published"
 public = true
 package_formats = [
   "tar.gz",
   "zip",
 ]
-release_tag = "init-pro/v0.3.1"
-notes = "Hardens schema-v3 path identity, compact WORKLOG validation, crash recovery, and explicit legacy archive migration."
+release_tag = "init-pro/v0.4.0"
+notes = "Adds read-only audits, topic-based context selection, optional policy and review checks, and WORKLOG finalization for schema 3 projects."
 
 [skills."book-skill"]
 path = "skills/book-skill"

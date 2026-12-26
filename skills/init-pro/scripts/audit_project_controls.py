@@ -17,6 +17,8 @@ from typing import Iterable
 
 sys.dont_write_bytecode = True
 
+from control_inventory import inventory, load_manifest
+
 from project_controls_common import (
     ControlError,
     canonical_relative,
@@ -363,7 +365,7 @@ def parse_git_history(
     return len(commits), history, co_changes
 
 
-def audit(root: Path, max_commits: int) -> dict[str, object]:
+def audit(root: Path, max_commits: int, *, policy=None, include_history=False) -> dict[str, object]:
     # Keep the programmatic API on the same canonical-root boundary as the CLI.
     # This also normalizes stable platform aliases such as macOS /var before
     # component-wise no-follow reads begin.
@@ -374,8 +376,18 @@ def audit(root: Path, max_commits: int) -> dict[str, object]:
     candidates_by_path: dict[str, dict[str, object]] = {}
     legacy: list[dict[str, object]] = []
 
-    for relative, path, kind in walk_files(root):
+    manifest, diagnostics = load_manifest(root)
+    items, inventory_mode = inventory(root, manifest, policy, include_history)
+    for item in items:
+        relative, kind = item["path"], item["kind"]
+        path = root / relative
         topics, signals = classify(relative)
+        topics.update(item["owners"])
+        if item["owners"]:
+            signals.difference_update({"possible-shadow", "reference-document"})
+            signals.add("mapped-authority" if any(relative == manifest["topics"][name]["path"] for name in item["owners"]) else "authority-member")
+        if item["historical"]:
+            signals.add("historical")
         text: str | None = None
         should_inspect_schema = bool(topics or signals) or path.name.casefold() in LEGACY_CONFIG_NAMES
         if kind == "file" and should_inspect_schema:
@@ -413,7 +425,7 @@ def audit(root: Path, max_commits: int) -> dict[str, object]:
 
     topic_paths: dict[str, list[str]] = {}
     for candidate in candidates:
-        for topic in candidate["topics"]:
+        for topic in ([] if {"historical", "authority-member"} & set(candidate["signals"]) else candidate["topics"]):
             topic_paths.setdefault(str(topic), []).append(str(candidate["path"]))
     shadow_signals = [
         {
@@ -437,6 +449,8 @@ def audit(root: Path, max_commits: int) -> dict[str, object]:
     ]
     return {
         "schema": REPORT_SCHEMA,
+        "diagnostics": diagnostics,
+        "inventory_mode": inventory_mode,
         "repository": {
             "git": repository_root is not None,
             "commits_examined": commits_examined,
@@ -559,6 +573,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-commits", type=positive_integer, default=200)
     parser.add_argument("--format", choices=("json", "markdown"), default="json")
     parser.add_argument("--output", default="-")
+    parser.add_argument("--include-history", action="store_true")
     return parser
 
 
@@ -567,13 +582,13 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         root = validate_project_root(args.project_root)
-        report = audit(root, args.max_commits)
+        report = audit(root, args.max_commits, include_history=args.include_history)
         content = render_json(report) if args.format == "json" else render_markdown(report)
         if args.output == "-":
             sys.stdout.write(content)
         else:
             write_output(root, args.output, content)
-    except UsageError as exc:
+    except (UsageError, ControlError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     return 0

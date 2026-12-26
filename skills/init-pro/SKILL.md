@@ -1,81 +1,58 @@
 ---
 name: init-pro
-description: Use when initializing or adopting durable repository-level AI collaboration controls for a new or existing project, especially when history, scope, phase, interface or architecture ownership, context routing, decisions, and compact work logging need explicit sources of truth.
+description: Initialize, adopt, audit, or maintain durable repository collaboration controls when topic ownership, context routing, phase drift, review evidence, document growth, or compact worklog completion need attention. Ordinary coding tasks with no control-plane question need only the repository's existing rules.
 ---
 
 # Init Pro
 
-Create a small, mapped repository control plane for repeated AI-assisted work. Do not create application code, dependencies, or a fixed document suite. Reuse the repository's real sources of truth whenever possible.
+Map durable repository topics to their real sources of truth, then keep that mapping useful across tasks. Reuse existing controls. Do not generate business code, a fixed document suite, or application configuration. Feature planning tools such as Spec Kit/OpenSpec remain responsible for individual features.
 
-This skill does not replace Spec Kit or OpenSpec. Those tools organize a feature's Spec → Plan → Tasks workflow; init-pro maps durable repository-wide constraints and ownership across many features and tasks.
+## Choose the task mode
 
-## Required workflow
-
-Follow this order exactly:
-
-`inspect → audit → mapping review → dry-run → approved apply → legacy import when required → structural validation → semantic review`
-
-1. **inspect** — Read applicable `AGENTS.md`, `git status`, manifests, code layout, and existing control documents. Do not write during inspection.
-2. **audit** — Run `audit_project_controls.py`. Use its history and shadow-source signals as evidence, not as an automatic ownership decision.
-3. **mapping review** — Propose one authoritative source for each required topic in `project-controls.json`. Classify overlapping documents as authority, reference, or archive candidates. Get the mapping reviewed before applying it.
-4. **dry-run** — Run `scaffold_project_controls.py --dry-run`. Review every target's existence, type, mode, content diff, and `plan_hash`.
-5. **approved apply** — Apply only with the matching `--approve-plan SHA256`. If any target changed, generate and review a new plan. Never use legacy `--force`.
-6. **legacy import when required** — If an adopted WORKLOG or its old archive is not compact, run `worklogctl.py import-legacy --dry-run`, review byte counts, digests, destinations, and sensitive-code labels, then apply only the matching plan hash. This archives raw UTF-8 bytes outside the active compact namespace; it never guesses task semantics.
-7. **structural validation** — Run both `validate_project_controls.py` and `worklogctl.py validate`. `STRUCTURAL_PASS` means only that deterministic structure checks passed. `REVIEW_REQUIRED` means watched code changed without a corresponding authority review.
-8. **semantic review** — As the Agent, compare current phase, product mode, default read set, interface and architecture boundaries, decision coverage, completion claims, and validation evidence. Cite repository-relative files and relevant commits. Label inference as inference; do not claim an unstable LLM semantic gate runs in CI.
-
-## Mode and profile
-
-| Choice | Use when |
+| Mode | Workflow |
 |---|---|
-| `bootstrap` | A new control plane will be created from a fully domain-hydrated proposal. |
-| `adopt` | Any relevant control source already exists. Existing sources are registered as `managed=false` and remain byte-for-byte unchanged. |
-| `minimal` | Only repository instructions and current phase are durable topics. |
-| `backend` | A backend has stable interface, architecture, and decision boundaries. |
-| `cli` | A CLI has stable commands, outputs, exit behavior, architecture, and decisions. |
-| `library` | A reusable package has public API, compatibility, architecture, and decisions. |
+| Initialize | `inspect → audit → mapping review → dry-run → approved apply → structural validation → semantic review`, using a domain-hydrated proposal. |
+| Adopt | Follow the initialization workflow, preserving existing authorities as `managed=false`; import non-compact history separately only when required. |
+| Read-only audit | Inspect applicable AGENTS and status → run `controlctl.py audit` and `check` → inspect only evidence relevant to the findings. Do not scaffold, log, or rewrite documents. |
+| Incremental maintenance | Inspect the task diff and mapped topics → select context → check applicable policies/review evidence → make the requested minimal change → validate and finish one worklog entry if warranted. |
 
-`minimal` requires `instructions` and `phase`. Other profiles also require `interface`, `architecture`, and `decisions`. `context` defaults to the mapped instructions source, normally `AGENTS.md`; do not create `CONTEXT_READ_RULES.md` merely to fill a slot. For large repositories, prefer scoped nested `AGENTS.md` files over copying a long context manual.
+A valid existing manifest normally calls for audit or maintenance. Never run adoption merely to answer a status or review question. Respect task scope and existing authorization; an already authorized change does not require another conversational approval solely because a tool uses a preview hash.
 
-Map `capabilities` only when a real machine-readable source exists and code or tests consume it. During semantic review, describe each capability as exactly one of `core | compatibility | disabled | planned`; the existence of an interface is not proof that it is a current product capability.
+## Shared boundaries
+
+- Keep one authority per topic. `instructions` and `context` may share AGENTS; other authorities stay distinct. Use indexed directories and scoped AGENTS where they reduce actual reading costs.
+- Read only task-relevant references. Context output is a candidate list, not permission to bypass repository rules or expand every directory.
+- Current semantics belong in contracts; current phase in its authority; accepted reasons and supersession in decisions. Distinguish `core | compatibility | disabled | planned` capabilities and implementation, verification, and deployment evidence.
+- A structural pass is not semantic approval. Review phase consistency, superseded decisions, enabled capabilities and completion evidence yourself; cite files/commits and label inference. Do not add an LLM required CI check.
+- Audit discovers Git-owned files plus non-ignored new files. Mapped sources remain explicit inputs; historical content is opt-in. Secrets, symlink traversal and unsafe paths remain excluded.
+- Preserve schema 3 and existing WORKLOG records. New policy is explicit and separate from topic ownership. Do not manufacture project thresholds, empty policy files, receipts, or persistent reports.
 
 ## Commands
 
 ```bash
 INIT_PRO_HOME="${CODEX_HOME:-$HOME/.codex}/skills/init-pro"
-
-python3 "$INIT_PRO_HOME/scripts/audit_project_controls.py" \
-  --project-root . --format markdown
-
-python3 "$INIT_PRO_HOME/scripts/scaffold_project_controls.py" \
-  --project-root . --mode adopt --profile backend \
-  --mapping control-proposal.json --worklog compact --dry-run
-
-python3 "$INIT_PRO_HOME/scripts/scaffold_project_controls.py" \
-  --project-root . --mode adopt --profile backend \
-  --mapping control-proposal.json --worklog compact \
-  --approve-plan '<reviewed-sha256>'
-
-python3 "$INIT_PRO_HOME/scripts/worklogctl.py" import-legacy \
-  --project-root . --legacy-archive-dir archive/legacy-worklog \
-  --dry-run
-
-python3 "$INIT_PRO_HOME/scripts/worklogctl.py" import-legacy \
-  --project-root . --legacy-archive-dir archive/legacy-worklog \
-  --approve-plan '<reviewed-sha256>'
-
-python3 "$INIT_PRO_HOME/scripts/validate_project_controls.py" \
-  --project-root . --manifest project-controls.json --format markdown
-
-python3 "$INIT_PRO_HOME/scripts/worklogctl.py" validate --project-root .
+python3 "$INIT_PRO_HOME/scripts/controlctl.py" --version
+python3 "$INIT_PRO_HOME/scripts/controlctl.py" audit --project-root . --format markdown
+python3 "$INIT_PRO_HOME/scripts/controlctl.py" check --project-root . --format markdown
+python3 "$INIT_PRO_HOME/scripts/controlctl.py" context --project-root . --topic interface
 ```
 
-Use `--base GIT_REF` for a deterministic watch-glob review gate. Exit status is `0` for `STRUCTURAL_PASS`, `1` for `FAIL`, `2` for argument/path safety errors, and `3` for `REVIEW_REQUIRED`.
+`controlctl` is read-only and writes stdout. With `check --base REF`, document changes produce review candidates, not proof of review. `--require-review` explicitly enables the review gate; `--review-json` supplies scope-bound evidence. Optional `--policy` enables byte budgets, index checks and context selection. Empty watch coverage and near-budget findings are warnings.
 
-Read `references/practical-manual.md` for the proposal schema, adoption and bootstrap examples, approval mechanics, and WORKLOG commands. Read `references/control-file-patterns.md` when choosing authorities, classifying shadow documents, or conducting semantic review.
+Read [maintenance.md](references/maintenance.md) for policy/receipt schemas, exact diff scope, exit codes, WORKLOG finalization and portable CI invocation. Read [practical-manual.md](references/practical-manual.md) only for initialization/adoption, approved scaffold, legacy import or maintainer packaging. Read [control-file-patterns.md](references/control-file-patterns.md) when resolving authority or semantic conflicts.
 
-## Compact WORKLOG boundary
+## Initialization and adoption safety
 
-Log only a persistent repository change, important decision, or unresolved risk. Do not log read-only questions, status checks, no-ops, or work blocked before mutation. The root Agent writes at most one entry per user task; subagents do not append separate entries. Use `worklogctl.py`; never duplicate a task across root and archive.
+Use `audit_project_controls.py` and `scaffold_project_controls.py --dry-run`. Review target existence, type, content, mode and `plan_hash` before `--approve-plan HASH`. Changed targets require a fresh preview. Existing authorities remain byte-for-byte intact; never use `--force`. A missing managed file must have final domain content in the proposal.
 
-`archive/worklog` (or the mapped equivalent) contains only direct canonical `YYYY-MM.md` compact logs. Raw legacy history belongs in a separate directory such as `archive/legacy-worklog`. `append` is idempotent for the same normalized task, while `append` and `rotate` repair only the documented archive-first duplicate under a POSIX lock. `validate` is always read-only; see the practical manual for migration, interruption, and non-POSIX boundaries.
+`minimal` requires instructions and phase. `backend`, `cli` and `library` also require interface, architecture and decisions. Map capabilities only when a real machine-readable source is consumed by code or tests. Context defaults to instructions.
+
+Import non-compact legacy WORKLOG through the separately previewed archive-only `import-legacy` transaction. Raw history remains outside the compact archive namespace. Run structural and worklog validation, then semantic review.
+
+## Compact WORKLOG completion
+
+Log persistent repository changes, important decisions or unresolved implementation risks. Read-only reviews, status checks and no-ops do not produce records. The root Agent owns at most one record per user task; helpers contribute evidence to it.
+
+If the final gate is pending when recording the task, use `partial`. After verification, use `show` and previewed `finalize` to update only status, validation, unresolved items and commit/PR references. Task ID, date, result and topics are immutable. Then recheck log structure and diff; evidence-only finalization does not require rerunning unrelated business tests or justify claiming a different code revision passed.
+
+Preserve idempotent append, the 20-entry maximum, monthly rotation, POSIX locking and interruption safety. Finalization changes a single existing file and never rotates records. Validation and previews are always read-only; no general historical rewrite operation is provided.

@@ -8,6 +8,8 @@ one durable task record by invoking ``append``.  Accepted terminal statuses are
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import argparse
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -24,6 +26,8 @@ import sys
 from typing import Iterable
 
 sys.dont_write_bytecode = True
+
+import worklog_finalize as finalize_ops
 
 from project_controls_common import (
     COMPACT_WORKLOG_HEADER,
@@ -2809,6 +2813,16 @@ def build_parser() -> argparse.ArgumentParser:
     )
     import_legacy.add_argument("--dry-run", action="store_true")
     import_legacy.add_argument("--approve-plan")
+    show = commands.add_parser("show", help="read one record and its digest")
+    show.add_argument("--project-root", required=True)
+    show.add_argument("--task-id", required=True)
+    finalize = commands.add_parser("finalize", help="preview or apply terminal evidence for one record")
+    finalize.add_argument("--project-root", required=True)
+    finalize.add_argument("--task-id", required=True)
+    finalize.add_argument("--entry-json", required=True)
+    choice = finalize.add_mutually_exclusive_group(required=True)
+    choice.add_argument("--dry-run", action="store_true")
+    choice.add_argument("--approve-plan")
     return parser
 
 
@@ -2818,10 +2832,17 @@ def main(argv: list[str] | None = None) -> int:
         root = resolve_project_root(arguments.project_root)
         with project_lock(
             root,
-            exclusive=arguments.command in {"append", "rotate", "import-legacy"},
+            exclusive=(arguments.command in {"append", "rotate", "import-legacy"} or (arguments.command == "finalize" and not arguments.dry_run)),
         ):
             config = load_config(root)
-            if arguments.command == "append":
+            if arguments.command == "show":
+                payload = finalize_ops.show(SimpleNamespace(**globals()), config, arguments.task_id)
+                exit_code = 0
+            elif arguments.command == "finalize":
+                payload = finalize_ops.finalize(SimpleNamespace(**globals()), config, arguments.task_id,
+                    arguments.entry_json, dry_run=arguments.dry_run, approve_plan=arguments.approve_plan)
+                exit_code = 0
+            elif arguments.command == "append":
                 payload = command_append(config, arguments.entry_json)
                 exit_code = 0
             elif arguments.command == "rotate":
@@ -2839,6 +2860,10 @@ def main(argv: list[str] | None = None) -> int:
                 payload, exit_code = command_validate(config)
         write_stdout(payload)
         return exit_code
+    except ControlError as exc:
+        error = SafetyError(exc.code, exc.detail)
+        write_error(error)
+        return error.exit_code
     except WorklogError as exc:
         write_error(exc)
         return exc.exit_code

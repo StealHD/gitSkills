@@ -2272,12 +2272,14 @@ class InitProV03Tests(unittest.TestCase):
 
     def test_cli_entrypoints_do_not_pollute_the_skill_with_bytecode(self) -> None:
         copied_skill = self.base / "copied-skill"
-        shutil.copytree(SKILL_ROOT, copied_skill)
+        # Existing developer caches are not package source; detect only new pollution.
+        shutil.copytree(SKILL_ROOT, copied_skill, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         environment = os.environ.copy()
         environment.pop("PYTHONDONTWRITEBYTECODE", None)
         environment.pop("PYTHONPYCACHEPREFIX", None)
 
         for script_name in (
+            "controlctl.py",
             "audit_project_controls.py",
             "scaffold_project_controls.py",
             "validate_project_controls.py",

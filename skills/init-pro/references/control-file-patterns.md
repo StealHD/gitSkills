@@ -66,7 +66,7 @@ Large repositories should add short nested `AGENTS.md` files for local constrain
 
 ## Structural gate versus semantic review
 
-The deterministic validator checks schema, safe paths, required topics, source existence/type, instructions links, worklog invariants, and diff-aware `watch` coverage. It returns `STRUCTURAL_PASS`, never a broad semantic `PASS`.
+The legacy deterministic validator checks schema, safe paths, required topics, source existence/type, instructions links, worklog invariants, and diff-aware `watch` coverage. It returns `STRUCTURAL_PASS`, never a broad semantic `PASS`.
 
 The Agent then reviews cross-source meaning with evidence:
 
@@ -97,3 +97,7 @@ Append one compact entry only for a persistent repository change, an important d
 Required fields are `task_id`, `status`, `result`, `validation`, `unresolved`, and `control_topics`; `commit` and `pr` are optional. Do not repeat a full changed-file list that Git can derive. Rotation moves the oldest root entry into its monthly archive and removes it from the root.
 
 The active archive namespace contains only direct `YYYY-MM.md` compact logs. Preserve raw free-form history byte-for-byte under a non-overlapping sibling such as `archive/legacy-worklog`; archives are excluded from default context and are read only for an explicit history task.
+
+## Opt-in maintenance
+
+Use [maintenance.md](maintenance.md) for current mapped inventory, explicit budgets and receipt-based review. Directory members are part of their declared authority, not competing sources. The legacy diff validator retains its file-change convention; the new explicitly required review mode accepts scope-bound reasons and does not equate a document edit with review.

@@ -1,4 +1,4 @@
-# init-pro v0.3.1 实践手册
+# init-pro v0.4.0 实践手册
 
 ## 目录
 
@@ -8,6 +8,8 @@
 - [语义审计与 compact WORKLOG](#8-agent-语义审计)
 - [维护者验收](#10-维护者验收)
 
+日常体检、增量维护、可选策略、评审证明和日志收尾见 [maintenance.md](maintenance.md)。本手册保留初始化、接管和打包流程；v0.4.0 继续使用 schema 3。
+
 ## 1. 边界
 
 `init-pro` 为长期维护、跨任务和多 Agent 协作的仓库建立“主题 → 唯一真源”映射。它不生成业务应用，也不替代 Spec Kit/OpenSpec 的逐功能 Spec → Plan → Tasks 流程。
@@ -16,7 +18,7 @@
 
 v0.3 不再默认生成固定八件套，也不借用应用 YAML 保存治理元数据。唯一机器 manifest 是 JSON 格式的 `project-controls.json`。
 
-## 2. 先审计历史
+## 2. 先审计现役候选
 
 ```bash
 INIT_PRO_HOME="${CODEX_HOME:-$HOME/.codex}/skills/init-pro"
@@ -27,7 +29,7 @@ python3 "$INIT_PRO_HOME/scripts/audit_project_controls.py" \
   --format markdown
 ```
 
-审计器盘点 AGENTS、CLAUDE、Copilot/Cursor rules、README、OpenAPI、ADR、PLAN、合同、旧验证报告与 WORKLOG；Git 可用时补充变更次数、最后 commit 和共同变更关系。非 Git 仓库只做文件盘点，不失败。
+历史正文默认排除；需要显式历史审计时添加 `--include-history`。审计器先识别 manifest 的目录/文件权威，再盘点 AGENTS、CLAUDE、Copilot/Cursor rules、README、OpenAPI、ADR、PLAN、合同、旧验证报告与 WORKLOG；Git 可用时补充变更次数、最后 commit 和共同变更关系。非 Git 仓库只做文件盘点，不失败。
 
 输出不含正文、生成时间、本机绝对路径或 secret。`shadow_signals` 仅表示同一主题存在多个候选，不能自动决定谁是权威源。
 

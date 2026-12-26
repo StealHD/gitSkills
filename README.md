@@ -83,14 +83,17 @@ skills/dbc-skill/
 
 ### init-pro
 
-`init-pro` generates reusable project control-plane constraints for new repositories and major project initialization.
+`init-pro` helps teams set up and maintain repository instructions, project documents, and a compact work log.
 
 It supports:
 
-- Read-only repository/history audit before control-plane adoption.
+- Read-only audits, structural checks, and document selection by topic or Git diff with `controlctl.py`.
+- Optional document size limits, index checks, and review records tied to the changes under review.
 - Mapping-reviewed, hash-approved, no-clobber schema-v3 control scaffolds.
-- Compact validated WORKLOG rotation and explicit archive-only legacy migration.
+- Compact WORKLOG rotation, previewed updates to a single task's final status and evidence, and explicit legacy archiving.
 - Source-of-truth, path-identity, context-read, interface, architecture, and decision controls.
+
+[v0.4.0 release](https://github.com/StealHD/gitSkills/releases/tag/init-pro/v0.4.0) · [Maintenance guide](skills/init-pro/references/maintenance.md)
 
 Skill path:
 
@@ -215,6 +218,7 @@ dbc-skill/v0.1.1
 dbc-skill/v0.1.2
 init-pro/v0.1.0
 init-pro/v0.3.1
+init-pro/v0.4.0
 notion-task-manager/v0.1.0
 notion-task-manager/v0.1.1
 ```
